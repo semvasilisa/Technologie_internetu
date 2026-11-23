@@ -1,0 +1,169 @@
+/* Tokeny projektu – jasny motyw domyślnie, ciemny wg systemu lub wyboru w Ustawieniach. */
+:root {
+  color-scheme: light;
+
+  --bg: #f4f5f8;
+  --surface: #ffffff;
+  --surface-2: #f8f9fb;
+  --surface-3: #eef0f4;
+  --border: #e4e7ec;
+  --border-strong: #d0d5dd;
+  --text: #101828;
+  --text-muted: #475467;
+  --text-subtle: #667085;
+
+  --accent: #4f46e5;
+  --accent-solid: #4f46e5;
+  --accent-solid-hover: #4338ca;
+  --accent-soft: #eef2ff;
+  --accent-text: #4338ca;
+  --on-accent: #ffffff;
+
+  --success: #16a34a;
+  --success-soft: #dcfce7;
+  --success-text: #15803d;
+  --warning: #d97706;
+  --warning-soft: #fef3c7;
+  --warning-text: #b45309;
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+  --danger-text: #b91c1c;
+  --info: #0284c7;
+  --info-soft: #e0f2fe;
+  --info-text: #0369a1;
+  --violet: #7c3aed;
+  --violet-soft: #ede9fe;
+  --violet-text: #6d28d9;
+  --neutral-soft: #f2f4f7;
+  --neutral-text: #475467;
+
+  --chart-temp: #f97316;
+  --chart-hum: #0ea5e9;
+  --chart-energy: #7c3aed;
+  --chart-power: #f59e0b;
+  --chart-supply: #ef4444;
+  --chart-return: #3b82f6;
+  --chart-outdoor: #10b981;
+  --chart-grid: #eaecf0;
+  --chart-neutral: #98a2b3;
+
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-md: 0 6px 16px -4px rgba(16, 24, 40, 0.1), 0 2px 4px -2px rgba(16, 24, 40, 0.05);
+  --shadow-lg: 0 20px 40px -12px rgba(16, 24, 40, 0.22);
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --sidebar-w: 252px;
+  --topbar-h: 64px;
+  --font: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+
+    --bg: #0a0e16;
+    --surface: #10161f;
+    --surface-2: #151c27;
+    --surface-3: #1c2431;
+    --border: #222b39;
+    --border-strong: #2e394b;
+    --text: #e7eaf0;
+    --text-muted: #a7b0bf;
+    --text-subtle: #7c879a;
+
+    --accent: #818cf8;
+    --accent-solid: #6366f1;
+    --accent-solid-hover: #7477f4;
+    --accent-soft: rgba(129, 140, 248, 0.14);
+    --accent-text: #a5b4fc;
+    --on-accent: #ffffff;
+
+    --success: #22c55e;
+    --success-soft: rgba(34, 197, 94, 0.14);
+    --success-text: #4ade80;
+    --warning: #f59e0b;
+    --warning-soft: rgba(245, 158, 11, 0.15);
+    --warning-text: #fbbf24;
+    --danger: #ef4444;
+    --danger-soft: rgba(239, 68, 68, 0.15);
+    --danger-text: #f87171;
+    --info: #38bdf8;
+    --info-soft: rgba(56, 189, 248, 0.14);
+    --info-text: #7dd3fc;
+    --violet: #a78bfa;
+    --violet-soft: rgba(167, 139, 250, 0.15);
+    --violet-text: #c4b5fd;
+    --neutral-soft: rgba(148, 163, 184, 0.12);
+    --neutral-text: #a7b0bf;
+
+    --chart-temp: #fb923c;
+    --chart-hum: #38bdf8;
+    --chart-energy: #a78bfa;
+    --chart-power: #fbbf24;
+    --chart-supply: #f87171;
+    --chart-return: #60a5fa;
+    --chart-outdoor: #34d399;
+    --chart-grid: #1d2532;
+    --chart-neutral: #64748b;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 8px 20px -6px rgba(0, 0, 0, 0.5);
+    --shadow-lg: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0a0e16;
+  --surface: #10161f;
+  --surface-2: #151c27;
+  --surface-3: #1c2431;
+  --border: #222b39;
+  --border-strong: #2e394b;
+  --text: #e7eaf0;
+  --text-muted: #a7b0bf;
+  --text-subtle: #7c879a;
+
+  --accent: #818cf8;
+  --accent-solid: #6366f1;
+  --accent-solid-hover: #7477f4;
+  --accent-soft: rgba(129, 140, 248, 0.14);
+  --accent-text: #a5b4fc;
+  --on-accent: #ffffff;
+
+  --success: #22c55e;
+  --success-soft: rgba(34, 197, 94, 0.14);
+  --success-text: #4ade80;
+  --warning: #f59e0b;
+  --warning-soft: rgba(245, 158, 11, 0.15);
+  --warning-text: #fbbf24;
+  --danger: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.15);
+  --danger-text: #f87171;
+  --info: #38bdf8;
+  --info-soft: rgba(56, 189, 248, 0.14);
+  --info-text: #7dd3fc;
+  --violet: #a78bfa;
+  --violet-soft: rgba(167, 139, 250, 0.15);
+  --violet-text: #c4b5fd;
+  --neutral-soft: rgba(148, 163, 184, 0.12);
+  --neutral-text: #a7b0bf;
+
+  --chart-temp: #fb923c;
+  --chart-hum: #38bdf8;
+  --chart-energy: #a78bfa;
+  --chart-power: #fbbf24;
+  --chart-supply: #f87171;
+  --chart-return: #60a5fa;
+  --chart-outdoor: #34d399;
+  --chart-grid: #1d2532;
+  --chart-neutral: #64748b;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 20px -6px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
+}

@@ -1,0 +1,67 @@
+/* Wydruk / zapis do PDF (Raporty → „Drukuj / PDF”). Zawsze jasne kolory. */
+@media print {
+  :root,
+  :root[data-theme='dark'],
+  :root:not([data-theme='light']) {
+    color-scheme: light;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f7f8fa;
+    --surface-3: #eef0f4;
+    --border: #d9dde4;
+    --border-strong: #c4cad4;
+    --text: #0b1220;
+    --text-muted: #39465a;
+    --text-subtle: #5b6779;
+    --chart-grid: #e6e8ec;
+  }
+
+  @page {
+    size: A4;
+    margin: 14mm 12mm;
+  }
+
+  body {
+    background: #fff;
+    font-size: 12px;
+  }
+
+  .sidebar,
+  .topbar,
+  .scrim,
+  .toasts,
+  .no-print {
+    display: none !important;
+  }
+
+  .main {
+    margin: 0;
+  }
+
+  .content {
+    padding: 0;
+    max-width: none;
+  }
+
+  .card {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .table-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .table th {
+    position: static;
+  }
+
+  .table tr {
+    break-inside: avoid;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+}

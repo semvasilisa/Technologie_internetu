@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Panel systemu IoT ZigBee – monitoring warunków, sterowanie urządzeniami, kontrola dostępu i raporty." />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>ZigBee Hub – panel IoT</title>
+    <script>
+      // Ustawienie motywu przed pierwszym renderem (bez mignięcia jasnego tła).
+      try {
+        var s = JSON.parse(localStorage.getItem('zigbee-hub.settings.v1') || '{}');
+        if (s.theme === 'light' || s.theme === 'dark') document.documentElement.dataset.theme = s.theme;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
