@@ -414,9 +414,15 @@ async function handleDeviceMessage(name, message) {
     if (device.device_type === 'RGB_LIGHT' && (payload.state !== undefined || payload.brightness !== undefined || payload.color || payload.color_temp !== undefined)) {
         tasks.push(saveLighting(deviceId, merged));
     }
-    // Ciepłomierz (moduł własny) albo listwa z pomiarem energii (NOUS A11Z)
-    if ((payload.temp_supply_c ?? payload.supply_temp_c) !== undefined) {
-        tasks.push(saveHeat(deviceId, payload));
+        // DIY heat meter (HeatMeter_TempIn): Zigbee2MQTT does not know this device, so it
+    // publishes raw data points. Map them to the names that saveHeat() understands.
+    // ASSUMPTION (confirm with the device author): 10 = supply, 11 = return, 12 = flow in l/min.
+    const heatPayload = payload.temperature_10 !== undefined && payload.temperature_11 !== undefined
+        ? { ...payload, supply_temp_c: payload.temperature_10, return_temp_c: payload.temperature_11, flow_rate_lpm: payload.flow_12 }
+        : payload;
+    // Heat meter (own module) or power strip with energy metering (NOUS A11Z)
+    if ((heatPayload.temp_supply_c ?? heatPayload.supply_temp_c) !== undefined) {
+        tasks.push(saveHeat(deviceId, heatPayload));
     } else if (payload.energy !== undefined || payload.power !== undefined) {
         tasks.push(saveEnergy(deviceId, payload));
     }
