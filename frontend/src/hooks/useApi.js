@@ -56,7 +56,10 @@ export function useApi(loader, deps = [], { poll = false, enabled = true } = {})
     return () => clearInterval(timer);
   }, [run, poll, enabled, refreshSec]);
 
-  return { ...state, reload: run };
+  // Zapytanie włączone, ale jeszcze nic nie wróciło (np. przejście enabled false → true przed pierwszym
+  // efektem) liczy się jako ładowanie – inaczej komponent na jedną klatkę dostaje data = undefined.
+  const pending = enabled && state.data === undefined && !state.error;
+  return { ...state, loading: state.loading || pending, reload: run };
 }
 
 // Lista urządzeń znormalizowana + ręczne przypisania typów z Ustawień.

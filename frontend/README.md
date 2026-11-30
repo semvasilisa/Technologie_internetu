@@ -70,7 +70,7 @@ Polecenie tworzy katalog `dist/`, który backend serwuje automatycznie (`express
 | Eksport danych | przyciski **Eksport CSV** (pomiary, zdarzenia, dziennik, raporty) |
 | Raport z dostępu danego użytkownika | **Raporty → Dostęp użytkownika** (CSV, druk / PDF); skrót z tabeli użytkowników |
 | Korelacja z temperaturą zewnętrzną | **Ciepłomierz**: wykres punktowy, r Pearsona, regresja, prognoza, stopniodni |
-| Analizy / uczenie harmonogramu | **Raporty → Analiza danych**: mapa obecności 7×24, wyuczony harmonogram, szacowana oszczędność |
+| Analizy, wykresy historyczne, statystyki | **Raporty → Analiza danych**: Przegląd (mapa obecności 7×24, wyuczony harmonogram, oszczędność), Historia (wykresy z pasmem min–max, oś zdarzeń), Statystyki (min/średnia/max z porównaniem do poprzedniego okresu), Wzorce (mapy cieplne dzień × godzina, profil dobowy), Aktywność (zdarzenia i dostęp), Jakość danych (liczba pomiarów na dobę, luki) |
 | Aplikacja kliencka: kontrola i prezentacja | **Pulpit**, **Urządzenia**, **Ustawienia** |
 
 ## Struktura kodu
@@ -88,6 +88,8 @@ src/
   lib/export.js       – eksport CSV (polski Excel), druk do PDF
   components/         – układ strony, karty, tabela, modale, wykresy, panele sterowania
   pages/              – widoki: Pulpit, Urządzenia, Środowisko, Ciepłomierz, Zdarzenia, Sterowanie, Automatyzacje, Kontrola dostępu, Raporty, Ustawienia
+  pages/analytics/    – zakładka „Analiza danych”: AnalysisHub (pasek zakresu i urządzeń) oraz widoki Historia, Statystyki, Wzorce, Aktywność, Jakość danych
+  lib/analytics.js    – katalog wielkości, składanie szeregów do wykresów, statystyki okresowe, profil dobowo-tygodniowy
 ```
 
 Fragmenty, które warto opisać w raporcie:
@@ -111,6 +113,7 @@ routes/devices.js  – health, devices, state, readings, command, commands, even
 routes/access.js   – users, access-logs, access/signals
 routes/energy.js   – heatmeter/readings|daily|status, energy/daily
 routes/automations.js – automations (dodawanie, edycja, usuwanie, „Uruchom teraz”)
+routes/analytics.js – analytics/series|profile (agregaty średnia/min/max liczone w bazie; zakładka „Analiza danych”)
 baza/              – schemat bazy (model Osoby 4 z poprawkami), dane startowe, npm run db:init
 ```
 

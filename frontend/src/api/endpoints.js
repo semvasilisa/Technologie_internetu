@@ -5,6 +5,7 @@ import { ApiError, buildQuery, recentlyOffline, request } from './client.js';
 import { demo, DEMO_DEVICES } from './demo.js';
 import { getSettings } from '../lib/settings.js';
 import { parseDayKey } from '../lib/format.js';
+import { normalizeProfile, normalizeSeries } from '../lib/analytics.js';
 
 export const ENDPOINTS = [
   { key: 'devices', method: 'GET', path: '/api/devices', exists: true, owner: 'Osoba 2', label: 'Lista urządzeń' },
@@ -22,6 +23,8 @@ export const ENDPOINTS = [
   { key: 'heatStatus', method: 'GET', path: '/api/heatmeter/status', exists: true, owner: 'Osoba 5', label: 'Bateria i tryb pracy ciepłomierza' },
   { key: 'powerDaily', method: 'GET', path: '/api/energy/daily', exists: true, owner: 'Osoba 4 / 7', label: 'Dzienne zużycie energii (listwa)' },
   { key: 'automations', method: 'GET', path: '/api/automations', exists: true, owner: 'Osoba 2', label: 'Automatyzacje „Jeżeli → To” (+ POST/PUT/DELETE, /run)' },
+  { key: 'analyticsSeries', method: 'GET', path: '/api/analytics/series/env', exists: true, owner: 'Osoba 2 / 4', label: 'Agregaty historyczne: średnia / min / max (env, power, heat)' },
+  { key: 'analyticsProfile', method: 'GET', path: '/api/analytics/profile/env', exists: true, owner: 'Osoba 2 / 4', label: 'Profil dobowo-tygodniowy (env, power, heat)' },
 ];
 
 export const endpointInfo = (key) => ENDPOINTS.find((e) => e.key === key);
@@ -263,6 +266,24 @@ export const api = {
   // „Uruchom teraz” – backend wykonuje akcję reguły od razu (bez czekania na warunek).
   runAutomation(id) {
     return resolveAutomation(() => request(`/api/automations/${encodeURIComponent(id)}/run`, { method: 'POST' }), () => demo.runAutomation(id));
+  },
+
+  // Agregaty historyczne liczone w bazie. source: 'env' | 'power' | 'heat'; bucket: 'auto' albo sekundy (60…86400).
+  async analyticsSeries(source, range = {}, { deviceIds = [], bucket = 'auto' } = {}) {
+    const extra = { device_id: deviceIds.join(','), bucket: bucket === 'auto' ? null : bucket };
+    const res = await resolve(
+      () => request(`/api/analytics/series/${encodeURIComponent(source)}${rangeQuery(range, extra)}`),
+      () => demo.analyticsSeries(source, range, { deviceIds, bucket }),
+    );
+    return map(res, (body) => normalizeSeries(source, body));
+  },
+
+  async analyticsProfile(source, range = {}, { deviceIds = [] } = {}) {
+    const res = await resolve(
+      () => request(`/api/analytics/profile/${encodeURIComponent(source)}${rangeQuery(range, { device_id: deviceIds.join(',') })}`),
+      () => demo.analyticsProfile(source, range, { deviceIds }),
+    );
+    return map(res, (body) => normalizeProfile(source, body));
   },
 
   // Temperatura zewnętrzna w trybie demo pochodzi z generatora (spójna z danymi ciepłomierza).

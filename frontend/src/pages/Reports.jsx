@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import AnalysisHub from './analytics/AnalysisHub.jsx';
 import { Bar, BarChart, CartesianGrid, ComposedChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import {
   Activity,
@@ -648,7 +649,7 @@ export default function Reports() {
           ]}
         />
       </div>
-      {tab === 'builder' ? <ReportBuilder /> : <Analysis />}
+      {tab === 'builder' ? <ReportBuilder /> : <AnalysisHub overview={<Analysis />} />}
     </div>
   );
 }

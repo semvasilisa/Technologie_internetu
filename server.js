@@ -31,6 +31,7 @@ app.use('/api', require('./routes/devices')); // health, devices, state, reading
 app.use('/api', require('./routes/access')); // users, access-logs, access/signals
 app.use('/api', require('./routes/energy')); // heatmeter/*, energy/daily
 app.use('/api', require('./routes/automations')); // automations (CRUD + /run)
+app.use('/api', require('./routes/analytics')); // analytics/series|profile (agregaty do zakładki „Analiza danych”)
 
 // Testowy endpoint główny (gdy panel nie jest zbudowany)
 app.get('/', (req, res) => {

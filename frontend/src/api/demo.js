@@ -2,6 +2,7 @@
 // Generowane deterministycznie przy pierwszym użyciu; zmiany (użytkownicy, sygnalizacja) zapisywane w localStorage.
 import { DEFAULT_SIGNALS, ROLES } from '../lib/access.js';
 import { dayKey, parseDayKey } from '../lib/format.js';
+import { pickBucket, SERIES_SOURCES } from '../lib/analytics.js';
 
 const MIN = 60e3;
 const HOUR = 60 * MIN;
@@ -199,13 +200,22 @@ function build() {
     });
   }
 
-  // --- listwa: dzienne zużycie energii ---
+  // --- listwa: pomiary co 15 min; dzienne zużycie energii liczone z tych samych pomiarów ---
+  const power = [];
+  let powerCounter = 41.6;
+  for (let ts = start; ts <= now; ts += 15 * MIN) {
+    const h = hourOf(ts);
+    const working = isWork(ts) && h >= 7.6 && h < 17;
+    const watts = working ? 190 + 110 * Math.sin(((h - 7.6) / 9.4) * Math.PI) + (rand() - 0.5) * 40 : 8 + rand() * 5;
+    const voltage = 231 + 2.2 * Math.sin(ts / (3 * HOUR)) + (rand() - 0.5) * 1.2;
+    powerCounter += (watts * 0.25) / 1000;
+    power.push({ t: ts, power_w: round(watts, 1), voltage_v: round(voltage, 1), current_a: round(watts / voltage, 3), energy_kwh: round(powerCounter, 3) });
+  }
   const powerDaily = [];
   for (let i = 0; i < DAYS; i++) {
-    const ts = start + i * DAY;
-    const full = isWork(ts) ? 2.3 + rand() * 1.1 : 0.55 + rand() * 0.35;
-    const part = ts === today0 ? clamp((now - today0) / DAY, 0, 1) : 1;
-    powerDaily.push({ day: dayKey(ts), device_id: 4, energy_kwh: round(full * part, 2) });
+    const day = dayKey(start + i * DAY);
+    const kwh = power.filter((r) => dayKey(r.t) === day).reduce((a, r) => a + (r.power_w * 0.25) / 1000, 0);
+    powerDaily.push({ day, device_id: 4, energy_kwh: round(kwh, 2) });
   }
 
   // --- zdarzenia z wejść binarnych i czujników ---
@@ -365,7 +375,7 @@ function build() {
     firmware: '1.2.0',
   };
 
-  return { now, start, outdoor, env, heat, heatDaily, heatStatus, powerDaily, events, users, logs, signals, nextUserId, automations, nextAutomationId, commands, state };
+  return { now, start, outdoor, env, heat, heatDaily, heatStatus, power, powerDaily, events, users, logs, signals, nextUserId, automations, nextAutomationId, commands, state };
 }
 
 // Przykładowe automatyzacje „Jeżeli → To” (urządzenia z DEMO_DEVICES).
@@ -397,6 +407,93 @@ function seedAutomations(now) {
       ai_confidence_score: 0.86,
     }),
   ];
+}
+
+// ---- agregaty dla zakładki Analiza danych (ten sam kształt, co GET /api/analytics/…) ----
+
+// Surowe punkty pogrupowane wg urządzenia; wielkości nazwane jak w backendzie (wartości przed skalowaniem).
+function rawSeries(source) {
+  const s = store();
+  if (source === 'env') {
+    return Object.entries(s.env).map(([id, pts]) => [Number(id), pts.map((p) => ({ t: p.t, temperature: p.temperature_c, humidity: p.humidity_rh }))]);
+  }
+  if (source === 'power') {
+    return [[4, s.power.map((p) => ({ t: p.t, power: p.power_w, voltage: p.voltage_v, current: p.current_a, energy: p.energy_kwh }))]];
+  }
+  if (source === 'heat') {
+    const span = s.heat.length > 1 ? s.heat[s.heat.length - 1].t - s.heat[0].t : 1;
+    return [
+      [
+        10,
+        s.heat.map((p) => ({
+          t: p.t,
+          supply: p.supply_temp_c,
+          return: p.return_temp_c,
+          delta: round(p.supply_temp_c - p.return_temp_c, 2),
+          flow: round((p.flow_m3h * 1000) / 60, 3),
+          power: round(p.power_kw * 1000, 1),
+          energy: p.energy_kwh,
+          battery: Math.round(90 - (12 * (p.t - s.heat[0].t)) / span),
+        })),
+      ],
+    ];
+  }
+  return [];
+}
+
+const metricKeys = (source) => Object.keys(SERIES_SOURCES[source]?.metrics ?? {});
+
+function demoSeries(source, { from, to } = {}, { deviceIds = [], bucket = 'auto' } = {}) {
+  const end = to ?? Date.now();
+  const begin = from ?? end - 7 * DAY;
+  const bucketS = pickBucket(bucket, end - begin);
+  const keys = metricKeys(source);
+  const rows = [];
+  for (const [deviceId, pts] of rawSeries(source)) {
+    if (deviceIds.length && !deviceIds.map(Number).includes(deviceId)) continue;
+    const groups = new Map();
+    for (const p of pts) {
+      if (!inRange(p.t, begin, end)) continue;
+      const key = bucketS >= 86400 ? startOfDay(p.t) : Math.floor(p.t / (bucketS * 1000)) * bucketS * 1000;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(p);
+    }
+    for (const [t, items] of [...groups.entries()].sort((a, b) => a[0] - b[0])) {
+      const row = { t, device_id: deviceId, n: items.length }; // t w ms, jak w odpowiedzi backendu
+      for (const k of keys) {
+        const vals = items.map((i) => i[k]).filter((v) => typeof v === 'number');
+        row[k] = vals.length ? { avg: round(vals.reduce((a, b) => a + b, 0) / vals.length, 3), min: Math.min(...vals), max: Math.max(...vals) } : null;
+      }
+      rows.push(row);
+    }
+  }
+  rows.sort((a, b) => a.t - b.t || a.device_id - b.device_id);
+  return { source, bucket_s: bucketS, rows };
+}
+
+function demoProfile(source, { from, to } = {}, { deviceIds = [] } = {}) {
+  const keys = metricKeys(source).filter((k) => !SERIES_SOURCES[source].metrics[k].counter);
+  const rows = [];
+  for (const [deviceId, pts] of rawSeries(source)) {
+    if (deviceIds.length && !deviceIds.map(Number).includes(deviceId)) continue;
+    const cells = new Map();
+    for (const p of pts) {
+      if (!inRange(p.t, from, to)) continue;
+      const d = new Date(p.t);
+      const key = ((d.getDay() + 6) % 7) * 24 + d.getHours();
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key).push(p);
+    }
+    for (const [key, items] of [...cells.entries()].sort((a, b) => a[0] - b[0])) {
+      const row = { device_id: deviceId, dow: Math.floor(key / 24), hour: key % 24, n: items.length };
+      for (const k of keys) {
+        const vals = items.map((i) => i[k]).filter((v) => typeof v === 'number');
+        row[k] = vals.length ? round(vals.reduce((a, b) => a + b, 0) / vals.length, 3) : null;
+      }
+      rows.push(row);
+    }
+  }
+  return { source, rows };
 }
 
 // ===================== API demo (kształt jak w kontrakcie) =====================
@@ -519,6 +616,9 @@ export const demo = {
   outdoorDaily() {
     return new Map(store().outdoor);
   },
+
+  analyticsSeries: (source, range, options) => demoSeries(source, range, options),
+  analyticsProfile: (source, range, options) => demoProfile(source, range, options),
 
   health: () => ({ api: 'ok', mqtt: 'connected', db: 'ok', uptime_s: 86400 * 3 + 5230, demo: true }),
 

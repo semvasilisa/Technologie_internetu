@@ -189,6 +189,49 @@ Zużycie dzienne = suma przyrostów licznika `energy_kwh` w danym dniu. Gdy modu
 
 ---
 
+## 3a. Analiza danych: agregaty historyczne
+
+Surowe endpointy (`/api/readings`, `/api/heatmeter/readings`) zwracają najwyżej 20 000 **najnowszych** wierszy, więc dłuższy zakres byłby po cichu obcięty. Zakładka **Raporty → Analiza danych** korzysta z agregatów liczonych w bazie (`routes/analytics.js`).
+
+`:source` = `env` (czujniki T/H, tabela `env_readings`) | `power` (listwa, `energy_readings`) | `heat` (ciepłomierz, `heat_meter_readings`). Nieznane źródło → `404` z `{ "error": … }`.
+
+### `GET /api/analytics/series/:source?from&to&device_id&bucket`
+
+- `device_id`: jedno lub kilka ID po przecinku (max 20); niepoprawne wartości są pomijane. Bez parametru – wszystkie urządzenia.
+- `bucket`: `auto` (domyślnie) albo liczba sekund: `60`, `300`, `900`, `3600`, `86400`. Przy `auto` backend wybiera najmniejszy przedział dający ≤ 1000 punktów na urządzenie (24 h → 5 min, 7 dni → 15 min, 30 dni → 1 godz., 90 dni i więcej → doba). Zbyt drobny przedział dla długiego zakresu (> 5000 punktów) jest podnoszony do automatycznego. Odpowiedź zawiera faktycznie użyty `bucket_s`.
+- Doba (`86400`) jest liczona wg północy w strefie bazy, pozostałe przedziały wg epoki. Domyślny zakres: 7 dni.
+
+```json
+{
+  "source": "env", "bucket_s": 900, "from": "2026-11-23T00:00:00.000Z", "to": "2026-11-30T00:00:00.000Z",
+  "rows": [
+    { "t": 1795996800000, "device_id": 1, "n": 15,
+      "temperature": { "avg": 21.3, "min": 20.9, "max": 21.8 },
+      "humidity": { "avg": 47.6, "min": 46.9, "max": 48.4 } }
+  ]
+}
+```
+
+`t` – początek przedziału w ms (Unix), `n` – liczba pomiarów w przedziale. Wielkość bez żadnego pomiaru w przedziale ma wartość `null`.
+
+| Źródło | Wielkości w odpowiedzi |
+|---|---|
+| `env` | `temperature` [°C], `humidity` [%], `pressure` [hPa] |
+| `power` | `power` [W], `voltage` [V], `current` [A], `energy` [kWh, licznik narastający] |
+| `heat` | `supply`, `return`, `delta` [°C / K], `flow` [l/min], `power` [W], `energy` [kWh, licznik], `battery` [%] |
+
+### `GET /api/analytics/profile/:source?from&to&device_id`
+
+Średnia wielkości wg dnia tygodnia i godziny w zakresie (domyślnie 28 dni). Podstawa map cieplnych; działa dla dowolnie długiego zakresu. Liczniki narastające (`energy`) są pomijane.
+
+```json
+{ "source": "env", "rows": [ { "device_id": 1, "dow": 0, "hour": 14, "n": 360, "temperature": 22.4, "humidity": 46.1 } ] }
+```
+
+`dow`: 0 = poniedziałek … 6 = niedziela; `hour`: 0–23 (strefa bazy). Daty i godziny zależą od strefy czasowej bazy – musi się zgadzać ze strefą systemu (zob. `baza/README.md`).
+
+---
+
 ## 4. Automatyzacje „Jeżeli → To”
 
 Reguły są w tabeli `automations` (schemat bez zmian). Wykonuje je backend (`lib/automations.js`), więc działają także przy zamkniętym panelu. W panelu: **Zarządzanie → Automatyzacje**.
