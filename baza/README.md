@@ -68,6 +68,26 @@ UPDATE devices SET mcu_platform = 'ESP32-C6' WHERE is_custom_module = 1;
 
 Zmiana `friendly_name` w bazie nie wpływa na Zigbee2MQTT – backend rozpoznaje urządzenia po adresie IEEE.
 
+## Dane symulowane (do analiz i prezentacji bez sprzętu)
+
+Zakładka **Raporty → Analiza danych** potrzebuje historii pomiarów. Gdy jej nie ma (nowa baza, laboratorium bez sprzętu), można ją wygenerować:
+
+```bash
+npm run db:symuluj                               # tylko plan – nic nie zapisuje
+npm run db:symuluj -- --tak                      # 30 dni danych, pomiar co 5 min
+npm run db:symuluj -- --tak --dni 90 --krok 10   # dłuższa historia, rzadsze pomiary
+npm run db:symuluj -- --tak --usterki            # z przekłamaniami czujników (85 °C z DS18B20, brak przepływu)
+npm run db:symuluj -- --tak --usun               # usunięcie danych symulowanych
+```
+
+Co powstaje: 9 urządzeń (3 czujniki T/H, listwa, ciepłomierz, czujnik obecności, pilot, czujnik wibracji, czytnik RFID), pomiary temperatury, wilgotności, mocy i licznika energii listwy, ciepłomierza (moc z przepływu i ΔT, liczniki energii i objętości, bateria), zdarzenia z czujników oraz 6 użytkowników z dziennikiem dostępu. Generator (`lib/symulacja.js`) jest deterministyczny – to samo ziarno (`--ziarno`) i dzień dają te same dane; model uwzględnia obniżenie nocne i weekendowe, wpływ pogody na ciepłomierz, luki w raportowaniu (w tym przerwę dobową jednego czujnika), otwarte okno i piki czajnika.
+
+**Bezpieczeństwo dla prawdziwej bazy:**
+- bez `--tak` skrypt tylko pokazuje plan i liczbę urządzeń prawdziwych i symulowanych w bazie;
+- dane symulowane są oznaczone: urządzenia mają adres IEEE `SIM-…` i dopisek „(symulacja)” w nazwie, użytkownicy e-mail `@symulacja.local`; `--usun` kasuje tylko je (pomiary i wpisy znikają kaskadowo);
+- zapis jest jedną transakcją: przy błędzie baza zostaje bez zmian, a ponowne uruchomienie zastępuje poprzednie dane symulowane zamiast je dublować;
+- karty symulowanych użytkowników mają UID `F0:51:4D:0N`; gdy któryś jest już przypisany prawdziwemu użytkownikowi, zapis kończy się czytelnym błędem i niczego nie zmienia.
+
 ## Co zmieniono względem wersji z Workbencha i dlaczego
 
 | Tabela | Zmiana | Powód |
